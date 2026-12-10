@@ -29,7 +29,7 @@ spec:
           # Tag set in kustomization.yaml. Instances' helper containers run this
           # same image (the manager reads it from its own pod), so bumping the tag
           # there upgrades the manager and every instance together.
-          image: ghcr.io/harsh-upadhayay/browsers
+          image: ghcr.io/harsh-upadhayay/virtual-desktops
           env:
             - name: NAMESPACE
               value: browsers

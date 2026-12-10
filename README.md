@@ -1,4 +1,4 @@
-# browsers — on-demand browsers and desktops for you and your AI agents
+# virtual-desktops — on-demand browsers and Linux desktops for you and your AI agents
 
 Open **https://browsers.in.neovara.uk** (tailnet only), pick a type, give it a
 name, and a minute later it is running. There are two types:
@@ -129,7 +129,7 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 
 ## Releasing
 
-1. Merge to `main`. CI runs the tests and pushes `ghcr.io/harsh-upadhayay/browsers:sha-<short>`.
+1. Merge to `main`. CI runs the tests and pushes `ghcr.io/harsh-upadhayay/virtual-desktops:sha-<short>`.
 2. Tag it: `git tag v0.2.0 && git push origin v0.2.0`. CI pushes `:0.2.0`.
 3. Set `newTag: "0.2.0"` in `deploy/kustomization.yaml` and merge.
 

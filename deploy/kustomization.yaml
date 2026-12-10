@@ -8,5 +8,5 @@ resources:
   - rbac.yaml
   - manager.yaml
 images:
-  - name: ghcr.io/harsh-upadhayay/browsers
+  - name: ghcr.io/harsh-upadhayay/virtual-desktops
     newTag: "0.1.0"
