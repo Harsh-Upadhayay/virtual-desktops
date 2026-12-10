@@ -81,7 +81,7 @@ def screen_container(spec: dict) -> dict:
                  "--no-first-run", "--start-maximized"]
         flags += [f for f in [spec.get("chrome_flags", "").strip(), spec.get("start_url", "")] if f]
         env.append({"name": "CHROME_CLI", "value": " ".join(flags)})
-    return {"name": spec["kind"], "image": image, "env": env,
+    c = {"name": spec["kind"], "image": image, "env": env,
             "ports": [{"name": "desktop", "containerPort": 3000}],
             # Chromium's sandbox needs syscalls the default seccomp profile
             # blocks (linuxserver's documented requirement for both images).
@@ -90,6 +90,19 @@ def screen_container(spec: dict) -> dict:
                              {"name": "shm", "mountPath": "/dev/shm"},
                              {"name": "uploads", "mountPath": "/uploads"}],
             "resources": {"requests": requests, "limits": limits}}
+    if spec["kind"] == "browser":
+        # On stop, the image's s6 finish script signals every process at once and
+        # waits only 5 s. Ask Chromium alone to quit first and wait for it, so it
+        # writes its cookies and session out (Google rotates its sign-in cookies,
+        # and a stale copy on disk signs the profile out).
+        c["lifecycle"] = {"preStop": {"exec": {"command": ["sh", "-c", CHROMIUM_STOP]}}}
+    return c
+
+
+CHROMIUM = "^/usr/lib/chromium/chromium"
+CHROMIUM_STOP = (f"pkill -TERM -o -f '{CHROMIUM}' || exit 0; "
+                 f"for i in $(seq 40); do pgrep -f '{CHROMIUM}' >/dev/null || exit 0; sleep 0.5; done")
+STOP_GRACE = 45
 
 
 def mcp_container(spec: dict, tools: str) -> dict:
@@ -120,6 +133,7 @@ def build(spec: dict, tools: str) -> dict:
     n, full, kind = spec["name"], full_name(spec), spec["kind"]
     data = VOLUME_SUFFIX[kind]
     pod = {
+        "terminationGracePeriodSeconds": STOP_GRACE,
         "containers": [screen_container(spec), mcp_container(spec, tools), files_container(tools)],
         "volumes": [
             ({"name": data, "persistentVolumeClaim": {"claimName": f"{full}-{data}"}}

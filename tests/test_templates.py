@@ -32,6 +32,12 @@ class Browser(unittest.TestCase):
         self.assertIn("--remote-debugging-port=9222", cli)
         self.assertTrue(cli.endswith("https://a.b"))
 
+    def test_chromium_quits_cleanly(self):
+        c = containers(self.objs)["browser"]
+        cmd = c["lifecycle"]["preStop"]["exec"]["command"]
+        self.assertIn("pkill -TERM -o -f", cmd[2])
+        self.assertGreaterEqual(self.objs["deploy"]["spec"]["template"]["spec"]["terminationGracePeriodSeconds"], 30)
+
     def test_route(self):
         routes = self.objs["route"]["spec"]["routes"]
         self.assertEqual(routes[0]["match"], "Host(`b-social.in.neovara.uk`) && PathPrefix(`/mcp`)")
