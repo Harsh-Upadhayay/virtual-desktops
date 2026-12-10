@@ -91,6 +91,12 @@ def screen_container(spec: dict) -> dict:
                              {"name": "uploads", "mountPath": "/uploads"}],
             "resources": {"requests": requests, "limits": limits}}
     if spec["kind"] == "browser":
+        # Policies for every browser instance (deploy/browser-policies.yaml).
+        # BrowserSignin=0: no Chromium-level Google account. Otherwise Chromium
+        # adopts a web sign-in as a browser account and, after a restart, clears
+        # the Google sign-in cookies, signing every site out.
+        c["volumeMounts"].append({"name": "policies", "mountPath": "/etc/chromium/policies/managed",
+                                  "readOnly": True})
         # On stop, the image's s6 finish script signals every process at once and
         # waits only 5 s. Ask Chromium alone to quit first and wait for it, so it
         # writes its cookies and session out (Google rotates its sign-in cookies,
@@ -103,6 +109,27 @@ CHROMIUM = "^/usr/lib/chromium/chromium"
 CHROMIUM_STOP = (f"pkill -TERM -o -f '{CHROMIUM}' || exit 0; "
                  f"for i in $(seq 40); do pgrep -f '{CHROMIUM}' >/dev/null || exit 0; sleep 0.5; done")
 STOP_GRACE = 45
+
+
+def unlock_container(tools: str) -> dict:
+    """Chromium refuses a profile whose SingletonLock names another host, and
+    every new pod has a new host name; after any unclean stop it would sit at
+    "profile in use" forever. The volume is RWO and the strategy Recreate, so
+    no other Chromium can be using it when this runs."""
+    return {"name": "unlock", "image": tools,
+            "command": ["sh", "-c", "rm -f /config/profile/SingletonLock /config/profile/SingletonSocket "
+                                    "/config/profile/SingletonCookie"],
+            "volumeMounts": [{"name": "profile", "mountPath": "/config"}],
+            "resources": {"requests": {"cpu": "10m", "memory": "16Mi"},
+                          "limits": {"cpu": "100m", "memory": "64Mi"}}}
+
+
+# Ready only when Chromium answers on its DevTools port (127.0.0.1, shared with
+# the mcp container): a browser stuck at a dialog doesn't show as ready.
+DEVTOOLS_PROBE = {"exec": {"command": [
+    "node", "-e", "fetch('http://127.0.0.1:9222/json/version')"
+    ".then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]},
+    "periodSeconds": 15, "timeoutSeconds": 5, "failureThreshold": 4}
 
 
 def mcp_container(spec: dict, tools: str) -> dict:
@@ -124,6 +151,7 @@ def mcp_container(spec: dict, tools: str) -> dict:
               mem_limit="768Mi", workingDir="/uploads")
     c["resources"] = {"requests": {"cpu": "50m", "memory": "128Mi"},
                       "limits": {"cpu": "1", "memory": "768Mi"}}
+    c["readinessProbe"] = DEVTOOLS_PROBE
     return c
 
 
@@ -143,6 +171,9 @@ def build(spec: dict, tools: str) -> dict:
             {"name": "uploads", "emptyDir": {"sizeLimit": f"{spec.get('uploads_gi', 20)}Gi"}},
         ],
     }
+    if kind == "browser":
+        pod["initContainers"] = [unlock_container(tools)]
+        pod["volumes"].append({"name": "policies", "configMap": {"name": "browser-policies", "optional": True}})
     if spec.get("node"):
         pod["nodeSelector"] = {"kubernetes.io/hostname": spec["node"]}
     sel = {LABEL: n}

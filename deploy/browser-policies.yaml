@@ -1,0 +1,11 @@
+# Chromium managed policies, mounted read-only into every browser instance at
+# /etc/chromium/policies/managed (see templates.screen_container).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: browser-policies
+data:
+  browsers.json: |
+    {
+      "BrowserSignin": 0
+    }

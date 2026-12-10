@@ -4,6 +4,7 @@ instances in one namespace.
   GET    /                          the page (static/index.html)
   GET    /api/browsers              list instances with their addresses
   POST   /api/browsers              create one from a spec (see spec.py)
+  PATCH  /api/browsers/<n>          change its settings (EDITABLE fields); restarts it
   POST   /api/browsers/<n>/restart  restart its pod
   DELETE /api/browsers/<n>?profile=1  delete it (profile=1 also drops its volume)
 
@@ -93,6 +94,36 @@ def managed_deployments() -> list[dict]:
     return (kube.call("GET", f"{kube.PATHS['deploy']}?labelSelector={sel}") or {}).get("items", [])
 
 
+EDITABLE = ("start_url", "chrome_flags", "memory", "node", "packages", "shell")
+
+
+def _apply(d: dict, spec: dict) -> bool:
+    """Patch Deployment d to what spec renders to. False if nothing changed."""
+    md = d["metadata"]
+    new = tpl.build(spec, tools_image())["deploy"]
+    if md.get("annotations", {}) == {**md.get("annotations", {}), **new["metadata"]["annotations"]}:
+        return False
+    # JSON merge patch replaces lists wholesale, so containers and volumes
+    # come out exactly as the template says (old ones are dropped).
+    patch = {"metadata": {"annotations": new["metadata"]["annotations"]},
+             "spec": {"template": new["spec"]["template"]}}
+    kube.call("PATCH", f"{kube.PATHS['deploy']}/{md['name']}", patch, "application/merge-patch+json")
+    return True
+
+
+def update(name: str, changes: dict) -> dict:
+    """Change an instance's settings. Name, kind, volumes and sizes stay as they
+    are; only EDITABLE fields can change."""
+    d = find(name)
+    old = json.loads(d["metadata"].get("annotations", {}).get(tpl.SPEC_ANNOTATION, "{}"))
+    unknown = set(changes) - set(EDITABLE)
+    if unknown:
+        raise ValueError(f"can't change {', '.join(sorted(unknown))}")
+    spec = specs.clean({**old, **changes})
+    _apply(d, spec)
+    return spec
+
+
 def upgrade_all() -> None:
     """Re-render every instance from its stored spec and patch the ones whose pod
     template changed (new tools image, new templates). Unchanged ones are left
@@ -102,16 +133,8 @@ def upgrade_all() -> None:
         spec = json.loads(md.get("annotations", {}).get(tpl.SPEC_ANNOTATION, "null") or "null")
         if not spec:
             continue
-        new = tpl.build(spec, tools_image())["deploy"]
-        want = new["metadata"]["annotations"][tpl.HASH_ANNOTATION]
-        if md.get("annotations", {}).get(tpl.HASH_ANNOTATION) == want:
-            continue
-        # JSON merge patch replaces lists wholesale, so containers and volumes
-        # come out exactly as the template says (old ones are dropped).
-        patch = {"metadata": {"annotations": new["metadata"]["annotations"]},
-                 "spec": {"template": new["spec"]["template"]}}
-        kube.call("PATCH", f"{kube.PATHS['deploy']}/{md['name']}", patch, "application/merge-patch+json")
-        print(f"[manager] upgraded {md['name']} to template {want}", flush=True)
+        if _apply(d, spec):
+            print(f"[manager] upgraded {md['name']}", flush=True)
 
 
 def listing() -> list[dict]:
@@ -182,6 +205,14 @@ class Handler(BaseHTTPRequestHandler):
             raw = json.loads(self.rfile.read(n) or b"{}")
             return self.guard(lambda: self.send(201, create(raw)))
         self.send(404, {"error": "not found"})
+
+    def do_PATCH(self):  # noqa: N802
+        m = re.match(r"^/api/browsers/([a-z0-9-]+)$", self.path)
+        if not m:
+            return self.send(404, {"error": "not found"})
+        n = int(self.headers.get("Content-Length") or 0)
+        raw = json.loads(self.rfile.read(n) or b"{}")
+        self.guard(lambda: self.send(200, update(m.group(1), raw)))
 
     def do_DELETE(self):  # noqa: N802
         m = re.match(r"^/api/browsers/([a-z0-9-]+)(\?profile=([01]))?$", self.path)
