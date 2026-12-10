@@ -129,9 +129,9 @@ PYTHONPATH=src python3 -m unittest discover -s tests
 
 ## Releasing
 
-1. Merge to `main`. CI runs the tests and pushes `ghcr.io/harsh-upadhayay/virtual-desktops:sha-<short>`.
-2. Tag it: `git tag v0.2.0 && git push origin v0.2.0`. CI pushes `:0.2.0`.
-3. Set `newTag: "0.2.0"` in `deploy/kustomization.yaml` and merge.
+1. Merge to `main`. CI runs the tests and pushes images tagged `sha-<short commit>`.
+2. Set `newTag` to that tag in `deploy/kustomization.yaml` and merge.
+   (Optionally push a `vX.Y.Z` git tag first; CI then also pushes `:X.Y.Z`.)
 
 Argo CD rolls the manager. On start it re-renders every instance from its stored
 spec and patches those whose pod template changed, so running browsers and

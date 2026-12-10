@@ -1,5 +1,6 @@
-# Argo CD renders this directory with kustomize. To release: push a tag vX.Y.Z,
-# wait for the image workflow, then set newTag below to X.Y.Z.
+# Argo CD renders this directory with kustomize. To release: merge to main,
+# wait for CI to push the image(s) tagged sha-<short commit>, then set newTag
+# below to that tag (or to X.Y.Z after pushing a vX.Y.Z git tag).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: browsers
