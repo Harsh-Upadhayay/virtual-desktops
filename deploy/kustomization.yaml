@@ -10,6 +10,7 @@ namespace: browsers
 resources:
   - rbac.yaml
   - manager.yaml
+  - browser-policies.yaml
 images:
   - name: ghcr.io/harsh-upadhayay/virtual-desktops
     newTag: "sha-0d5dc6d"

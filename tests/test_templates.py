@@ -38,6 +38,17 @@ class Browser(unittest.TestCase):
         self.assertIn("pkill -TERM -o -f", cmd[2])
         self.assertGreaterEqual(self.objs["deploy"]["spec"]["template"]["spec"]["terminationGracePeriodSeconds"], 30)
 
+    def test_recovers_and_reports_chromium(self):
+        pod = self.objs["deploy"]["spec"]["template"]["spec"]
+        [init] = pod["initContainers"]
+        self.assertIn("/config/profile/SingletonLock", init["command"][2])
+        self.assertEqual(init["image"], TOOLS)
+        self.assertIn("9222", " ".join(containers(self.objs)["mcp"]["readinessProbe"]["exec"]["command"]))
+        mounts = {m["mountPath"] for m in containers(self.objs)["browser"]["volumeMounts"]}
+        self.assertIn("/etc/chromium/policies/managed", mounts)
+        self.assertIn({"name": "policies", "configMap": {"name": "browser-policies", "optional": True}},
+                      pod["volumes"])
+
     def test_route(self):
         routes = self.objs["route"]["spec"]["routes"]
         self.assertEqual(routes[0]["match"], "Host(`b-social.in.neovara.uk`) && PathPrefix(`/mcp`)")

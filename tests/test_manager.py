@@ -47,6 +47,19 @@ class Manager(unittest.TestCase):
         manager.delete("dev", drop_volume=True)
         self.assertEqual(self.k.objs, {})
 
+    def test_update_settings(self):
+        manager.create({"name": "social", "memory": "2Gi", "start_url": "https://a.b"})
+        out = manager.update("social", {"memory": "4Gi", "chrome_flags": "--enable-logging"})
+        self.assertEqual((out["memory"], out["start_url"], out["chrome_flags"]), ("4Gi", "https://a.b", "--enable-logging"))
+        [(path, body, _)] = self.k.patches
+        self.assertTrue(path.endswith("/b-social"))
+        [c] = [c for c in body["spec"]["template"]["spec"]["containers"] if c["name"] == "browser"]
+        self.assertEqual(c["resources"]["limits"]["memory"], "4Gi")
+        with self.assertRaises(ValueError):
+            manager.update("social", {"name": "other"})
+        with self.assertRaises(ValueError):
+            manager.update("social", {"memory": "lots"})
+
     def test_upgrade_patches_only_changed(self):
         manager.create({"name": "same"})
         old = templates.build(spec.clean({"name": "old"}), "alpine:3.24.4")
