@@ -1,0 +1,12 @@
+# Argo CD renders this directory with kustomize. To release: push a tag vX.Y.Z,
+# wait for the image workflow, then set newTag below to X.Y.Z.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: browsers
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - manager.yaml
+images:
+  - name: ghcr.io/harsh-upadhayay/browsers
+    newTag: "0.1.0"

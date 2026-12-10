@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Browsers</title>
+<link rel="stylesheet" href="/static/style.css">
+</head><body>
+<h1>Browsers and desktops</h1><p class="sub">Each one has a screen you can open, an MCP address for agents, and a file drop. Tailnet only.</p>
+<div class="grid"><div id="list"><p class="empty">Loading…</p></div>
+<form class="card" id="f"><div class="name">New</div>
+<label for="kind">Type</label><select id="kind"><option value="browser">Browser: Chromium only, light (about 1 GB)</option><option value="desktop">Desktop: full Linux desktop, agents control the screen (about 2 GB)</option></select>
+<label for="n">Name</label><input id="n" required pattern="[a-z][a-z0-9-]{1,20}[a-z0-9]" placeholder="research">
+<label class="chk"><input type="checkbox" id="persist" checked> Keep sign-ins and files (saved to disk)</label>
+<div id="deskopts" hidden><label class="chk"><input type="checkbox" id="shell" checked> Let agents run shell commands</label>
+<label for="pkgs">Packages to install at every start (optional)</label><input id="pkgs" placeholder="vlc ffmpeg"></div>
+<div id="browseropts"><label for="url">Open at start (optional)</label><input id="url" placeholder="https://gemini.google.com"></div>
+<label for="mem">Memory limit</label><select id="mem"><option>3Gi</option><option>2Gi</option><option>6Gi</option><option>8Gi</option></select>
+<div id="flagopts"><label for="flags">Extra Chrome flags (optional)</label><input id="flags" placeholder="--lang=en-US"></div>
+<label for="node">Pin to node (optional)</label><input id="node" placeholder="k3s-worker-3">
+<p></p><button class="p" type="submit">Create browser</button><div id="msg" aria-live="polite"></div></form></div>
+<script src="/static/app.js"></script>
+</body></html>
