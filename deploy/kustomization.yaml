@@ -12,4 +12,4 @@ resources:
   - manager.yaml
 images:
   - name: ghcr.io/harsh-upadhayay/virtual-desktops
-    newTag: "0.1.0"
+    newTag: "sha-573d23c"
