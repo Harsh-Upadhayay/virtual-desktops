@@ -3,8 +3,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: browsers
+# The `browsers` Namespace itself is not here: it lives in homelab-k8s
+# (k8s/apps/homelab/browsers/namespace.yaml), which the same Argo CD Application
+# syncs as a second source. The cluster repo owns namespace boundaries.
 resources:
-  - namespace.yaml
   - rbac.yaml
   - manager.yaml
 images:
