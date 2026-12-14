@@ -36,6 +36,7 @@ class Browser(unittest.TestCase):
         c = containers(self.objs)["browser"]
         cmd = c["lifecycle"]["preStop"]["exec"]["command"]
         self.assertIn("pkill -TERM -o -f", cmd[2])
+        self.assertEqual(c["livenessProbe"]["exec"]["command"][:2], ["pgrep", "-f"])
         self.assertGreaterEqual(self.objs["deploy"]["spec"]["template"]["spec"]["terminationGracePeriodSeconds"], 30)
 
     def test_recovers_and_reports_chromium(self):
