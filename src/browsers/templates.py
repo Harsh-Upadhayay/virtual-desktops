@@ -102,6 +102,11 @@ def screen_container(spec: dict) -> dict:
         # writes its cookies and session out (Google rotates its sign-in cookies,
         # and a stale copy on disk signs the profile out).
         c["lifecycle"] = {"preStop": {"exec": {"command": ["sh", "-c", CHROMIUM_STOP]}}}
+        # The image doesn't relaunch Chromium if it exits (it did once, with the
+        # pod still "running"). Restart the container instead; same pod, same
+        # host name, so Chromium takes over its own stale profile lock.
+        c["livenessProbe"] = {"exec": {"command": ["pgrep", "-f", CHROMIUM]},
+                              "initialDelaySeconds": 120, "periodSeconds": 30, "failureThreshold": 4}
     return c
 
 
