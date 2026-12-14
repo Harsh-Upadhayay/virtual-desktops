@@ -13,4 +13,4 @@ resources:
   - browser-policies.yaml
 images:
   - name: ghcr.io/harsh-upadhayay/virtual-desktops
-    newTag: "sha-9230bd0"
+    newTag: "sha-6683a20"
